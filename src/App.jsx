@@ -47,9 +47,16 @@ function App() {
 
         {/* Login Page - Without Sidebar and Topbar */}
         <Route
-          path="/login"
-          element={<Login />}
-        />
+  path="/login"
+  element={
+    localStorage.getItem("token") ||
+    sessionStorage.getItem("token") ? (
+      <Navigate to="/dashboard" replace />
+    ) : (
+      <Login />
+    )
+  }
+/>
 
         {/* Protected Pages - With Common Layout */}
         <Route

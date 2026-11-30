@@ -201,7 +201,7 @@ function Login() {
 
               <input
   id="login-email"
-  name="login-email"
+  name="username"
   type="email"
   autoComplete="off"
   value={email}
@@ -221,7 +221,7 @@ function Login() {
 
                 <input
   id="login-password"
-  name="login-password"
+  name="password"
   type={showPassword ? "text" : "password"}
   autoComplete="new-password"
   value={password}
