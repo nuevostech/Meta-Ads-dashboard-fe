@@ -14,10 +14,7 @@ import {
   YAxis,
 } from "recharts";
 import "./Performance.css";
-
-const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL
-).replace(/\/+$/, "");
+import { apiFetch } from "../utils/api";
 
 const DATE_PRESETS = [
   { label: "Yesterday", value: "yesterday" },
@@ -76,24 +73,14 @@ function Performance() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
 
-  const getAuthHeaders = useCallback(() => {
-    const token = localStorage.getItem("token");
-
-    return {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    };
-  }, []);
-
   // Fetch ad accounts from PostgreSQL.
   const fetchAccounts = useCallback(async () => {
     setLoadingAccounts(true);
     setError("");
 
     try {
-      const response = await fetch(`${API_BASE_URL}/api/meta/accounts`, {
+      const response = await apiFetch("/api/meta/accounts", {
         method: "GET",
-        headers: getAuthHeaders(),
       });
 
       const result = await response.json();
@@ -125,7 +112,7 @@ function Performance() {
     } finally {
       setLoadingAccounts(false);
     }
-  }, [getAuthHeaders]);
+  }, []);
 
   // Fetch insights for the selected account and date range.
   const fetchInsights = useCallback(
@@ -139,15 +126,12 @@ function Performance() {
       setError("");
 
       try {
-        const url =
-          `${API_BASE_URL}/api/meta/accounts/` +
-          `${encodeURIComponent(accountId)}/insights` +
-          `?date_preset=${encodeURIComponent(preset)}`;
-
-        const response = await fetch(url, {
-          method: "GET",
-          headers: getAuthHeaders(),
-        });
+        const response = await apiFetch(
+          `/api/meta/accounts/${encodeURIComponent(accountId)}/insights?date_preset=${encodeURIComponent(preset)}`,
+          {
+            method: "GET",
+          }
+        );
 
         const result = await response.json();
 
@@ -164,7 +148,7 @@ function Performance() {
         setRefreshing(false);
       }
     },
-    [datePreset, getAuthHeaders]
+    [datePreset]
   );
 
   // Initial account loading.
@@ -196,17 +180,17 @@ function Performance() {
   }, []);
 
   // Global Topbar refresh.
-useEffect(() => {
-  const handleRefresh = async () => {
-    setRefreshing(true);
+  useEffect(() => {
+    const handleRefresh = async () => {
+      setRefreshing(true);
 
-    if (selectedAccountId) {
-      await fetchInsights(selectedAccountId, datePreset);
-    } else {
-      await fetchAccounts();
-      setRefreshing(false);
-    }
-  };
+      if (selectedAccountId) {
+        await fetchInsights(selectedAccountId, datePreset);
+      } else {
+        await fetchAccounts();
+        setRefreshing(false);
+      }
+    };
 
     window.addEventListener("dashboard-refresh", handleRefresh);
 
@@ -216,9 +200,6 @@ useEffect(() => {
   }, [
     selectedAccountId,
     datePreset,
-    loadingAccounts,
-    loadingInsights,
-    refreshing,
     fetchAccounts,
     fetchInsights,
   ]);

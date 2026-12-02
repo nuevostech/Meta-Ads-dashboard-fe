@@ -1,10 +1,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import "./Settings.css";
-
-const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL
-).replace(/\/+$/, "");
+import { apiFetch } from "../utils/api";
 
 const INITIAL_LIMITS = {
   low: "",
@@ -18,34 +15,16 @@ const INITIAL_CHANNELS = {
   whatsapp: false,
 };
 
-function getToken() {
-  return (
-    localStorage.getItem("token") ||
-    sessionStorage.getItem("token")
-  );
-}
-
 async function apiRequest(endpoint, options = {}) {
-  const token = getToken();
-
-  if (!token) {
-    throw new Error("Authentication token not found. Please log in again.");
-  }
-
-  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+  const response = await apiFetch(endpoint, {
     ...options,
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
       ...options.headers,
     },
   });
 
   const result = await response.json().catch(() => null);
-
-  if (response.status === 401 || response.status === 403) {
-    throw new Error("Your session has expired. Please log in again.");
-  }
 
   if (!response.ok || result?.success === false) {
     throw new Error(
@@ -271,20 +250,18 @@ function Settings() {
     };
   }, [limits, channels, dirty, loading]);
 
-  // Manually refresh Meta Ads data using the Topbar refresh event.
-
   // Listen to Topbar refresh event.
-useEffect(() => {
-  const handleRefresh = () => {
-    loadMetaStatus();
-  };
+  useEffect(() => {
+    const handleRefresh = () => {
+      loadMetaStatus();
+    };
 
-  window.addEventListener("dashboard-refresh", handleRefresh);
+    window.addEventListener("dashboard-refresh", handleRefresh);
 
-  return () => {
-    window.removeEventListener("dashboard-refresh", handleRefresh);
-  };
-}, [loadMetaStatus]);
+    return () => {
+      window.removeEventListener("dashboard-refresh", handleRefresh);
+    };
+  }, [loadMetaStatus]);
 
   // Search settings sections.
   const normalizedSearch = search.trim().toLowerCase();
@@ -334,8 +311,6 @@ useEffect(() => {
           )}
 
           {saving && <span>Saving settings...</span>}
-
-        
 
           {!error && !saving && successMessage && (
             <span className="settings-saved">

@@ -1,6 +1,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { apiFetch } from "../utils/api";
 import {
   Line,
   LineChart,
@@ -11,7 +12,7 @@ import {
 } from "recharts";
 import "./Dashboard.css";
 
-const API_URL = `${import.meta.env.VITE_API_BASE_URL}/api/dashboard`;
+
 
 const formatCurrency = (value, currency = "INR") => {
   const amount = Number(value || 0);
@@ -56,20 +57,9 @@ export default function Dashboard() {
     try {
       setError("");
 
-      const token =
-        localStorage.getItem("token") ||
-        sessionStorage.getItem("token");
-
-      if (!token) {
-        throw new Error("Please log in to access the dashboard.");
-      }
-
-      const response = await fetch(API_URL, {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      const response = await apiFetch("/api/dashboard", {
+  method: "GET",
+});
 
       const data = await response.json();
 

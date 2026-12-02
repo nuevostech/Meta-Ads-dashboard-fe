@@ -1,12 +1,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import "./Alerts.css";
-
-const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL
-).replace(/\/+$/, "");
-
-const API_URL = `${API_BASE_URL}/api/alerts`;
+import { apiFetch } from "../utils/api";
 
 const filters = [
   { label: "All", value: "all" },
@@ -14,10 +9,6 @@ const filters = [
   { label: "Delivery", value: "delivery" },
   { label: "Resolved", value: "resolved" },
 ];
-
-const getToken = () =>
-  localStorage.getItem("token") ||
-  sessionStorage.getItem("token");
 
 // =====================================
 // FORMAT ALERT TIME
@@ -141,29 +132,11 @@ function Alerts() {
       setRefreshing(true);
       setError("");
 
-      const token = getToken();
-
-      if (!token) {
-        throw new Error(
-          "Authentication token not found. Please login again."
-        );
-      }
-
-      const response = await fetch(API_URL, {
+      const response = await apiFetch("/api/alerts", {
         method: "GET",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
       });
 
       const data = await response.json();
-
-      if (response.status === 401 || response.status === 403) {
-        throw new Error(
-          "Session expired or access denied. Please login again."
-        );
-      }
 
       if (!response.ok || data.success === false) {
         throw new Error(
@@ -184,7 +157,9 @@ function Alerts() {
 
       const normalizedAlerts = alertList
         .map(normalizeAlert)
-        .filter((alert) => alert.id !== null && alert.id !== undefined);
+        .filter(
+          (alert) => alert.id !== null && alert.id !== undefined
+        );
 
       setAlerts(normalizedAlerts);
 
@@ -249,8 +224,6 @@ function Alerts() {
       );
     };
   }, [fetchAlerts]);
-
-  
 
   // =====================================
   // ALERT COUNTS
@@ -317,32 +290,14 @@ function Alerts() {
     try {
       setResolvingId(id);
 
-      const token = getToken();
-
-      if (!token) {
-        throw new Error(
-          "Authentication token not found. Please login again."
-        );
-      }
-
-      const response = await fetch(
-        `${API_URL}/${encodeURIComponent(id)}/resolve`,
+      const response = await apiFetch(
+        `/api/alerts/${encodeURIComponent(id)}/resolve`,
         {
           method: "PATCH",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
         }
       );
 
       const data = await response.json();
-
-      if (response.status === 401 || response.status === 403) {
-        throw new Error(
-          "Session expired or access denied. Please login again."
-        );
-      }
 
       if (!response.ok || data.success === false) {
         throw new Error(
@@ -501,12 +456,12 @@ function Alerts() {
             <p>{error}</p>
 
             <button
-  type="button"
-  onClick={fetchAlerts}
-  disabled={refreshing}
->
-  {refreshing ? "Refreshing..." : "Try Again"}
-</button>
+              type="button"
+              onClick={fetchAlerts}
+              disabled={refreshing}
+            >
+              {refreshing ? "Refreshing..." : "Try Again"}
+            </button>
           </div>
         )}
 
@@ -632,3 +587,4 @@ function Alerts() {
 }
 
 export default Alerts;
+  
