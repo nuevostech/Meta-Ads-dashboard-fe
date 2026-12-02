@@ -1,12 +1,9 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import "./AdAccounts.css";
+import { apiFetch } from "../utils/api";
 
-const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL
-).replace(/\/+$/, "");
 
-const API_URL = `${API_BASE_URL}/api/ad-accounts`;
 
 const filters = [
   { label: "All", value: "all" },
@@ -22,9 +19,7 @@ const money = (value) =>
   })}`;
 
 // Get the admin authentication token
-const getToken = () =>
-  localStorage.getItem("token") ||
-  sessionStorage.getItem("token");
+
 
 // Convert backend account data into the format used by this UI
 const normalizeAccount = (account) => {
@@ -127,25 +122,13 @@ export default function AdAccounts() {
       setRefreshing(true);
       setError("");
 
-      const token = getToken();
-
-      if (!token) {
-        throw new Error("Authentication token not found. Please login again.");
-      }
-
-      const response = await fetch(API_URL, {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-      });
+      const response = await apiFetch("/api/ad-accounts", {
+  method: "GET",
+});
 
       const data = await response.json();
 
-      if (response.status === 401 || response.status === 403) {
-        throw new Error("Session expired or access denied. Please login again.");
-      }
+      
 
       if (!response.ok || data.success === false) {
         throw new Error(
