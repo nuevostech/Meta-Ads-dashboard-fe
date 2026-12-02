@@ -1,6 +1,5 @@
-
 import { useCallback, useEffect, useState } from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import "./Sidebar.css";
 
 const API_BASE_URL = (
@@ -46,6 +45,7 @@ const isAlertResolved = (alert) => {
 
 const Sidebar = ({ sidebarCollapsed, onToggleSidebar }) => {
   const [activeAlertsCount, setActiveAlertsCount] = useState(0);
+  const navigate = useNavigate();
 
   const adminUser = getAdminUser();
 
@@ -53,6 +53,19 @@ const Sidebar = ({ sidebarCollapsed, onToggleSidebar }) => {
   const role = adminUser.role || "Administrator";
 
   const avatar = email.charAt(0).toUpperCase();
+
+  // =====================================
+  // LOGOUT
+  // =====================================
+
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("adminUser");
+    sessionStorage.removeItem("token");
+    sessionStorage.removeItem("adminUser");
+
+    navigate("/login", { replace: true });
+  };
 
   // =====================================
   // FETCH ACTIVE ALERT COUNT
@@ -178,6 +191,16 @@ const Sidebar = ({ sidebarCollapsed, onToggleSidebar }) => {
           </NavLink>
         ))}
       </nav>
+
+      {/* Logout */}
+      <button
+        type="button"
+        className="sidebar-link sidebar-logout"
+        onClick={handleLogout}
+      >
+        <span className="sidebar-icon">⎋</span>
+        <span className="sidebar-link-name">Logout</span>
+      </button>
 
       {/* Bottom User Profile */}
       <div className="sidebar-user">
