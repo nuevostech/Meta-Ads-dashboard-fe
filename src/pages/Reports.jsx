@@ -1,7 +1,12 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import "./Reports.css";
-import { apiFetch } from "../utils/api";
+
+const API_BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL
+).replace(/\/+$/, "");
+
+const API_URL = `${API_BASE_URL}/api/reports`;
 
 // Only the three report templates shown in Figma.
 const reportCards = [
@@ -24,6 +29,10 @@ const reportCards = [
     type: "balance_report",
   },
 ];
+
+const getToken = () =>
+  localStorage.getItem("token") ||
+  sessionStorage.getItem("token");
 
 const formatDate = (dateValue) => {
   if (!dateValue) return "Date unavailable";
@@ -96,9 +105,27 @@ function Reports() {
       setRefreshing(true);
       setError("");
 
-      const response = await apiFetch("/api/reports/history", {
+      const token = getToken();
+
+      if (!token) {
+        throw new Error(
+          "Authentication token not found. Please login again."
+        );
+      }
+
+      const response = await fetch(`${API_URL}/history`, {
         method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
       });
+
+      if (response.status === 401 || response.status === 403) {
+        throw new Error(
+          "Session expired or access denied. Please login again."
+        );
+      }
 
       if (!response.ok) {
         throw new Error(await getResponseError(response));
@@ -200,13 +227,22 @@ function Reports() {
       setGenerating(requestKey);
       setError("");
 
+      const token = getToken();
+
+      if (!token) {
+        throw new Error(
+          "Authentication token not found. Please login again."
+        );
+      }
+
       const reportName = `${report.title} - ${new Date()
         .toISOString()
         .slice(0, 10)}`;
 
-      const response = await apiFetch("/api/reports/generate", {
+      const response = await fetch(`${API_URL}/generate`, {
         method: "POST",
         headers: {
+          Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
@@ -215,6 +251,12 @@ function Reports() {
           reportName,
         }),
       });
+
+      if (response.status === 401 || response.status === 403) {
+        throw new Error(
+          "Session expired or access denied. Please login again."
+        );
+      }
 
       if (!response.ok) {
         throw new Error(await getResponseError(response));
@@ -246,16 +288,33 @@ function Reports() {
       setDownloadingId(report.id);
       setError("");
 
+      const token = getToken();
+
+      if (!token) {
+        throw new Error(
+          "Authentication token not found. Please login again."
+        );
+      }
+
       if (String(report.status).toLowerCase() !== "completed") {
         throw new Error("This report is not completed yet.");
       }
 
-      const response = await apiFetch(
-        `/api/reports/download/${encodeURIComponent(report.id)}`,
+      const response = await fetch(
+        `${API_URL}/download/${encodeURIComponent(report.id)}`,
         {
           method: "GET",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
         }
       );
+
+      if (response.status === 401 || response.status === 403) {
+        throw new Error(
+          "Session expired or access denied. Please login again."
+        );
+      }
 
       if (!response.ok) {
         throw new Error(await getResponseError(response));

@@ -1,7 +1,10 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import "./Campaigns.css";
-import { apiFetch } from "../utils/api";
+
+const API_BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL
+).replace(/\/+$/, "");
 
 const ITEMS_PER_PAGE = 5;
 
@@ -71,6 +74,7 @@ const getStatusClass = (status) => {
 };
 
 // Map campaign API records to the table.
+// Unknown values remain blank rather than being replaced with fake data.
 const mapCampaign = (campaign, account) => {
   const rawStatus = getField(campaign, [
     "effectiveStatus",
@@ -161,14 +165,24 @@ function Campaigns() {
   const [error, setError] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
 
+  const getAuthHeaders = useCallback(() => {
+    const token = localStorage.getItem("token");
+
+    return {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    };
+  }, []);
+
   // Fetch ad accounts from PostgreSQL.
   const fetchAccounts = useCallback(async () => {
     setLoadingAccounts(true);
     setError("");
 
     try {
-      const response = await apiFetch("/api/meta/accounts", {
+      const response = await fetch(`${API_BASE_URL}/api/meta/accounts`, {
         method: "GET",
+        headers: getAuthHeaders(),
       });
 
       const result = await response.json();
@@ -201,7 +215,7 @@ function Campaigns() {
     } finally {
       setLoadingAccounts(false);
     }
-  }, []);
+  }, [getAuthHeaders]);
 
   // Fetch campaigns for the selected Meta ad account.
   const fetchCampaigns = useCallback(
@@ -218,11 +232,12 @@ function Campaigns() {
 
       try {
         const url =
-          `/api/meta/accounts/` +
+          `${API_BASE_URL}/api/meta/accounts/` +
           `${encodeURIComponent(accountId)}/campaigns`;
 
-        const response = await apiFetch(url, {
+        const response = await fetch(url, {
           method: "GET",
+          headers: getAuthHeaders(),
         });
 
         const result = await response.json();
@@ -241,7 +256,7 @@ function Campaigns() {
         setRefreshing(false);
       }
     },
-    []
+    [getAuthHeaders]
   );
 
   // Load accounts when the page opens.

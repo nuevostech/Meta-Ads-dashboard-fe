@@ -5,7 +5,7 @@ import "./Login.css";
 
 // API configuration
 const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || ""
+  import.meta.env.VITE_API_BASE_URL
 ).replace(/\/+$/, "");
 
 function Login() {
@@ -18,7 +18,10 @@ function Login() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
+  // =====================================
   // LOGIN SUBMIT
+  // =====================================
+
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -26,8 +29,18 @@ function Login() {
     setLoading(true);
 
     try {
-      const submittedEmail = email.trim();
-      const submittedPassword = password;
+      // Read actual input values from the form.
+      // This also helps when Chrome autofills without
+      // triggering React's onChange event.
+      const formData = new FormData(e.currentTarget);
+
+      const submittedEmail = String(
+        formData.get("username") || email
+      ).trim();
+
+      const submittedPassword = String(
+        formData.get("password") || password
+      );
 
       if (!submittedEmail || !submittedPassword) {
         throw new Error("Please enter your email and password.");
@@ -37,14 +50,12 @@ function Login() {
         `${API_BASE_URL}/api/auth/login`,
         {
           method: "POST",
-          credentials: "include",
           headers: {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
             email: submittedEmail,
             password: submittedPassword,
-            rememberMe: rememberMe,
           }),
         }
       );
@@ -58,9 +69,7 @@ function Login() {
       }
 
       if (!data.token) {
-        throw new Error(
-          "Login successful, but authentication token is missing."
-        );
+        throw new Error("Login successful, but authentication token is missing.");
       }
 
       // Clear previous login details
@@ -78,9 +87,6 @@ function Login() {
       storage.setItem("token", data.token);
       storage.setItem("adminUser", JSON.stringify(data.user));
 
-      // Notify AuthProvider about successful login
-      window.dispatchEvent(new Event("auth-login"));
-
       // Navigate to dashboard
       navigate("/dashboard");
 
@@ -93,13 +99,20 @@ function Login() {
     }
   };
 
+  // =====================================
   // UI
+  // =====================================
+
   return (
     <div className="login-page">
 
-      {/* LEFT SIDE */}
+      {/* =====================================
+          LEFT SIDE
+      ===================================== */}
+
       <section className="login-left">
 
+        {/* Brand */}
         <div className="login-brand">
           <div className="brand-logo">N</div>
 
@@ -109,6 +122,7 @@ function Login() {
           </div>
         </div>
 
+        {/* Main Heading */}
         <div className="login-hero">
           <h1>
             Never let a client's
@@ -123,13 +137,16 @@ function Login() {
           </p>
         </div>
 
+        {/* Monthly Spend Card */}
         <div className="login-spend-card">
           <p>Monthly ad spend</p>
           <h2>₹1,96,000</h2>
           <span>▲ 12% vs last month</span>
         </div>
 
+        {/* Account Balance Card */}
         <div className="login-account-card">
+
           <div className="login-account-header">
             <h3>Shootza</h3>
             <span>Low Balance</span>
@@ -141,8 +158,10 @@ function Login() {
           <div className="login-progress">
             <div></div>
           </div>
+
         </div>
 
+        {/* Critical Alert */}
         <div className="login-alert-card">
           <div className="login-alert-icon">!</div>
 
@@ -154,16 +173,21 @@ function Login() {
 
       </section>
 
-      {/* RIGHT SIDE */}
+      {/* =====================================
+          RIGHT SIDE
+      ===================================== */}
+
       <section className="login-right">
 
         <div className="login-form-container">
 
+          {/* Heading */}
           <div className="login-form-heading">
             <h1>Welcome back</h1>
             <p>Sign in to check your client accounts.</p>
           </div>
 
+          {/* Login Form */}
           <form
             onSubmit={handleSubmit}
             autoComplete="off"
@@ -176,15 +200,15 @@ function Login() {
               </label>
 
               <input
-                id="login-email"
-                name="username"
-                type="email"
-                autoComplete="off"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Enter your work email"
-                required
-              />
+  id="login-email"
+  name="username"
+  type="email"
+  autoComplete="off"
+  value={email}
+  onChange={(e) => setEmail(e.target.value)}
+  placeholder="Enter your work email"
+  required
+/>
             </div>
 
             {/* Password */}
@@ -194,16 +218,17 @@ function Login() {
               </label>
 
               <div className="login-password-wrapper">
+
                 <input
-                  id="login-password"
-                  name="password"
-                  type={showPassword ? "text" : "password"}
-                  autoComplete="new-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter your password"
-                  required
-                />
+  id="login-password"
+  name="password"
+  type={showPassword ? "text" : "password"}
+  autoComplete="new-password"
+  value={password}
+  onChange={(e) => setPassword(e.target.value)}
+  placeholder="Enter your password"
+  required
+/>
 
                 <button
                   type="button"
@@ -215,12 +240,15 @@ function Login() {
                 >
                   {showPassword ? "Hide" : "Show"}
                 </button>
+
               </div>
             </div>
 
             {/* Remember Me */}
             <div className="login-options">
+
               <label className="remember-option">
+
                 <input
                   type="checkbox"
                   checked={rememberMe}
@@ -230,6 +258,7 @@ function Login() {
                 <span className="remember-toggle"></span>
 
                 <span>Keep me signed in</span>
+
               </label>
 
               <button
@@ -238,6 +267,7 @@ function Login() {
               >
                 Forgot password?
               </button>
+
             </div>
 
             {/* Error Message */}
@@ -260,6 +290,7 @@ function Login() {
 
           {/* Footer */}
           <div className="login-footer">
+
             <p>
               Need access? Ask your team admin to invite you.
             </p>
@@ -269,6 +300,7 @@ function Login() {
             <span>
               Read-only access to Meta ad accounts
             </span>
+
           </div>
 
         </div>
