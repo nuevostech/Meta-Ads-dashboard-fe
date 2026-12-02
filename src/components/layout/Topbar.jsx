@@ -1,7 +1,10 @@
 
 import { useState, useEffect } from "react";
-import { apiFetch } from "../../utils/api";
 import "./layout.css";
+
+const API_BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL
+).replace(/\/+$/, "");
 
 const getCurrentTime = () => {
   return new Date().toLocaleTimeString("en-IN", {
@@ -10,6 +13,10 @@ const getCurrentTime = () => {
     hour12: true,
   });
 };
+
+const getToken = () =>
+  localStorage.getItem("token") ||
+  sessionStorage.getItem("token");
 
 const Topbar = () => {
   const [updatedTime, setUpdatedTime] = useState(getCurrentTime());
@@ -30,15 +37,29 @@ const Topbar = () => {
   const handleRefresh = async () => {
     if (refreshing) return;
 
+    const token = getToken();
+
+    if (!token) {
+      setToast({
+        type: "error",
+        message: "Please log in again.",
+      });
+      return;
+    }
+
     setRefreshing(true);
     setToast(null);
 
     try {
       // Run Meta synchronization once
-      const response = await apiFetch(
-        "/api/meta-sync/refresh",
+      const response = await fetch(
+        `${API_BASE_URL}/api/meta-sync/refresh`,
         {
           method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
         }
       );
 
@@ -76,7 +97,6 @@ const Topbar = () => {
           result.message || "Meta synchronization failed."
         );
       }
-
     } catch (error) {
       console.error("Global refresh failed:", error);
 

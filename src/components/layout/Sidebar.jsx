@@ -1,8 +1,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { NavLink } from "react-router-dom";
-import { apiFetch } from "../../utils/api";
 import "./Sidebar.css";
+
+const API_BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL
+).replace(/\/+$/, "");
 
 const menuItems = [
   { name: "Dashboard", path: "/dashboard", icon: "▦" },
@@ -25,6 +28,10 @@ const getAdminUser = () => {
     return {};
   }
 };
+
+const getToken = () =>
+  localStorage.getItem("token") ||
+  sessionStorage.getItem("token");
 
 // Determine whether an alert is resolved
 const isAlertResolved = (alert) => {
@@ -53,8 +60,19 @@ const Sidebar = ({ sidebarCollapsed, onToggleSidebar }) => {
 
   const fetchAlertCount = useCallback(async () => {
     try {
-      const response = await apiFetch("/api/alerts", {
+      const token = getToken();
+
+      if (!token) {
+        setActiveAlertsCount(0);
+        return;
+      }
+
+      const response = await fetch(`${API_BASE_URL}/api/alerts`, {
         method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
       });
 
       if (!response.ok) {
